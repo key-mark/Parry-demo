@@ -42,6 +42,12 @@ namespace ParryDemo
         [Tooltip("Duration of the warning windup before the attack lands.")]
         public float windupDuration = 0.8f;
 
+        [Tooltip("Max scale multiplier reached at the end of the windup (scale grows to signal timing).")]
+        public float windupMaxScale = 1.3f;
+
+        [Tooltip("Duration of the hit flash when attack lands.")]
+        public float hitFlashDuration = 0.08f;
+
         [Tooltip("Cooldown period after an attack before the enemy can attack again.")]
         public float attackCooldown = 1.5f;
 
@@ -86,6 +92,7 @@ namespace ParryDemo
         // --- Visual ---
         private SpriteRenderer _spriteRenderer;
         private Color _originalColor;
+        private Vector3 _originalScale;
 
         // --- Facing ---
         private bool _facingRight = true;
@@ -97,6 +104,8 @@ namespace ParryDemo
             _spriteRenderer = GetComponent<SpriteRenderer>();
             if (_spriteRenderer != null)
                 _originalColor = _spriteRenderer.color;
+
+            _originalScale = transform.localScale;
 
             // Grab own health component
             if (healthComponent == null)
@@ -164,7 +173,7 @@ namespace ParryDemo
             {
                 if (_currentState is EnemyState.Chase or EnemyState.AttackWindup or EnemyState.Attacking)
                 {
-                    RestoreColor();
+                    RestoreAppearance();
                     _currentState = EnemyState.Patrol;
                 }
             }
@@ -259,9 +268,16 @@ namespace ParryDemo
             // Player left range → cancel windup
             if (distToPlayer > attackRange)
             {
+                RestoreAppearance();
                 TransitionTo(EnemyState.Chase);
                 return;
             }
+
+            // Progressive scale + color during windup
+            float progress = 1f - (_stateTimer / windupDuration); // 0→1
+            if (_spriteRenderer != null)
+                _spriteRenderer.color = Color.Lerp(_originalColor, warningColor, progress);
+            transform.localScale = Vector3.Lerp(_originalScale, _originalScale * windupMaxScale, progress);
 
             // Windup finished → perform attack
             if (_stateTimer <= 0f)
@@ -280,7 +296,7 @@ namespace ParryDemo
         {
             if (_stateTimer <= 0f)
             {
-                RestoreColor();
+                RestoreAppearance();
 
                 if (playerController != null && PlayerInDetectionRange())
                     TransitionTo(EnemyState.Chase);
@@ -297,7 +313,7 @@ namespace ParryDemo
         {
             if (_stateTimer <= 0f)
             {
-                RestoreColor();
+                RestoreAppearance();
 
                 if (playerController != null && PlayerInDetectionRange())
                     TransitionTo(EnemyState.Chase);
@@ -324,6 +340,9 @@ namespace ParryDemo
             if (distToPlayer > attackRange)
                 return;
 
+            // Hit flash: scale bounce + white blink
+            StartCoroutine(HitFlashRoutine());
+
             // Player is parrying → enemy is staggered
             if (playerController.IsParrying)
             {
@@ -338,6 +357,27 @@ namespace ParryDemo
 
             // Normal hit
             playerHealth.TakeDamage(attackDamage);
+            CombatEffects.PlayHitReact();
+        }
+
+        private System.Collections.IEnumerator HitFlashRoutine()
+        {
+            // Strike pose: quickly shrink
+            transform.localScale = _originalScale * 0.8f;
+
+            if (_spriteRenderer != null)
+            {
+                _spriteRenderer.color = Color.white;
+            }
+
+            yield return new WaitForSeconds(hitFlashDuration);
+
+            // Recover
+            transform.localScale = _originalScale;
+            if (_spriteRenderer != null)
+            {
+                _spriteRenderer.color = _originalColor;
+            }
         }
 
         /// <summary>
@@ -351,7 +391,7 @@ namespace ParryDemo
 
             // If the enemy was winding up, cancel it
             if (_currentState == EnemyState.AttackWindup)
-                RestoreColor();
+                RestoreAppearance();
 
             EnterStun(normalHitStunDuration, hurtColor);
         }
@@ -361,9 +401,13 @@ namespace ParryDemo
         /// </summary>
         private void EnterStun(float duration, Color stunColor)
         {
+            // Cancel any running coroutines (like HitFlashRoutine) to prevent color override
+            StopAllCoroutines();
+
             _currentState = EnemyState.Hurt;
             _stateTimer = duration;
 
+            transform.localScale = _originalScale;
             if (_spriteRenderer != null)
                 _spriteRenderer.color = stunColor;
         }
@@ -401,7 +445,7 @@ namespace ParryDemo
         {
             // Clean up any state-entry-visuals before switching
             if (_currentState is EnemyState.AttackWindup or EnemyState.Attacking or EnemyState.Hurt)
-                RestoreColor();
+                RestoreAppearance();
 
             _currentState = newState;
         }
@@ -410,6 +454,12 @@ namespace ParryDemo
         {
             if (_spriteRenderer != null)
                 _spriteRenderer.color = _originalColor;
+        }
+
+        private void RestoreAppearance()
+        {
+            RestoreColor();
+            transform.localScale = _originalScale;
         }
 
 #if UNITY_EDITOR

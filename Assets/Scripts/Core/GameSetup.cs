@@ -86,6 +86,7 @@ namespace ParryDemo
 
             HealthComponent hp = go.AddComponent<HealthComponent>();
             hp.maxHealth = 100f;
+            hp.currentHealth = hp.maxHealth;
             hp.flashDuration = 0.15f;
 
             PlayerController pc = go.AddComponent<PlayerController>();
@@ -108,9 +109,14 @@ namespace ParryDemo
             hitbox.transform.localPosition = new Vector3(1f, 0f, 0f);
             hitbox.layer = LayerMask.NameToLayer("Player");
 
+            // Required for OnTriggerEnter2D to fire on this child
+            Rigidbody2D hitRb = hitbox.AddComponent<Rigidbody2D>();
+            hitRb.bodyType = RigidbodyType2D.Kinematic;
+            hitRb.gravityScale = 0;
+
             BoxCollider2D hitCol = hitbox.AddComponent<BoxCollider2D>();
             hitCol.isTrigger = true;
-            hitCol.size = new Vector2(1.5f, 1.2f);
+            hitCol.size = new Vector2(2f, 1.5f);
 
             AttackHitbox ah = hitbox.AddComponent<AttackHitbox>();
             ah.Initialize(pc);
@@ -143,6 +149,7 @@ namespace ParryDemo
 
             HealthComponent hp = go.AddComponent<HealthComponent>();
             hp.maxHealth = 120f;
+            hp.currentHealth = hp.maxHealth; // must set after Awake since Awake already ran with default max
             hp.flashDuration = 0.2f;
 
             // Patrol waypoints
@@ -181,6 +188,18 @@ namespace ParryDemo
             cm.player = player.GetComponent<PlayerController>();
             cm.enemy = enemy.GetComponent<EnemyAI>();
             cm.showHUD = true;
+
+            // Create CombatEffects on same GO or separate
+            CombatEffects ce = go.AddComponent<CombatEffects>();
+            ce.shakeAmplitude = 0.15f;
+            ce.shakeDuration = 0.2f;
+            ce.slowMoTimeScale = 0.1f;
+            ce.slowMoDuration = 0.25f;
+            ce.shockwaveStartRadius = 0.5f;
+            ce.shockwaveEndRadius = 3.5f;
+            ce.shockwaveDuration = 0.4f;
+            ce.hitFlashDuration = 0.4f;
+            ce.parryFlashDuration = 0.8f;
         }
 
         private Sprite CreateWhiteSprite()

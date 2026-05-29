@@ -274,11 +274,14 @@ namespace ParryDemo
 
             Debug.Log("[Player] Parry SUCCESS!");
 
-            // Flash gold
+            // Visual feedback on player
             if (healthComponent != null)
             {
                 healthComponent.FlashColor(new Color(1f, 0.84f, 0f)); // Gold
             }
+
+            // Global combat effects: slow motion + shockwave + gold flash
+            CombatEffects.PlayParrySuccess(transform);
 
             // Enable counter-attack on next strike
             _hasParryReady = true;
