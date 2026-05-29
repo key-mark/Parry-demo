@@ -24,6 +24,11 @@ namespace ParryDemo
 
         private void Awake()
         {
+            // UnityEvents can be null when created via AddComponent at runtime
+            OnDeath ??= new UnityEvent();
+            OnDamageTaken ??= new UnityEvent<float>();
+            OnHealthChanged ??= new UnityEvent<float, float>();
+
             currentHealth = maxHealth;
             if (spriteRenderer == null)
                 spriteRenderer = GetComponent<SpriteRenderer>();

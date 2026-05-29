@@ -28,18 +28,14 @@ namespace ParryDemo
             if (enemy != null)
                 _enemyHealth = enemy.GetComponent<HealthComponent>();
 
-            if (_playerHealth != null)
-                _playerHealth.OnDeath.AddListener(OnPlayerDeath);
-            if (_enemyHealth != null)
-                _enemyHealth.OnDeath.AddListener(OnEnemyDeath);
+            _playerHealth?.OnDeath?.AddListener(OnPlayerDeath);
+            _enemyHealth?.OnDeath?.AddListener(OnEnemyDeath);
         }
 
         private void OnDestroy()
         {
-            if (_playerHealth != null)
-                _playerHealth.OnDeath.RemoveListener(OnPlayerDeath);
-            if (_enemyHealth != null)
-                _enemyHealth.OnDeath.RemoveListener(OnEnemyDeath);
+            _playerHealth?.OnDeath?.RemoveListener(OnPlayerDeath);
+            _enemyHealth?.OnDeath?.RemoveListener(OnEnemyDeath);
         }
 
         private void Update()

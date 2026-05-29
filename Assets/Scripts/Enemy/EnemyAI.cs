@@ -124,8 +124,7 @@ namespace ParryDemo
 
         private void Start()
         {
-            if (healthComponent != null)
-                healthComponent.OnDeath.AddListener(OnDeathHandler);
+            healthComponent?.OnDeath?.AddListener(OnDeathHandler);
         }
 
         private void Update()

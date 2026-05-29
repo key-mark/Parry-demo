@@ -118,18 +118,12 @@ namespace ParryDemo
 
         private void Start()
         {
-            if (healthComponent != null)
-            {
-                healthComponent.OnDeath.AddListener(HandleDeath);
-            }
+            healthComponent?.OnDeath?.AddListener(HandleDeath);
         }
 
         private void OnDestroy()
         {
-            if (healthComponent != null)
-            {
-                healthComponent.OnDeath.RemoveListener(HandleDeath);
-            }
+            healthComponent?.OnDeath?.RemoveListener(HandleDeath);
         }
 
         private void Update()
